@@ -30,6 +30,7 @@ public class DrawerMenuItemsSettings extends ContextMenuItemsSettings {
 		originalOrderIds.add(DRAWER_TRAVEL_GUIDES_ID);
 		originalOrderIds.add(DRAWER_MEASURE_DISTANCE_ID);
 		originalOrderIds.add(DRAWER_WEATHER_FORECAST_ID);
+		originalOrderIds.add(DRAWER_METEOMONT_ID);
 		originalOrderIds.add(DRAWER_ANT_PLUS_ID);
 		originalOrderIds.add(DRAWER_VEHICLE_METRICS_ID);
 		originalOrderIds.add(DRAWER_DIVIDER_ID);

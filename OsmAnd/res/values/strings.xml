@@ -1,5 +1,53 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
+    <string name="meteomont_data_unavailable">Meteomont data is not loaded. Open or refresh the Meteomont layer, then try again.</string>
+    <string name="meteomont_danger_symbol">Danger</string>
+    <string name="meteomont_problem_symbol">Avalanche problem</string>
+    <string name="meteomont_aspect_symbol">Aspects</string>
+    <string name="meteomont_source">Source: Meteomont Carabinieri</string>
+    <string name="meteomont_reference">Source reference date: %1$s</string>
+    <string name="meteomont_danger">Avalanche danger level: %1$s</string>
+    <plurals name="meteomont_danger_codes">
+        <item quantity="one">Avalanche danger source code: %1$s</item>
+        <item quantity="other">Avalanche danger source codes: %1$s</item>
+    </plurals>
+    <string name="meteomont_danger_none">Avalanche danger level: no forecast record</string>
+    <string name="meteomont_snow_altitude">Snow altitude · north %1$s m / south %2$s m a.m.s.l.</string>
+    <string name="meteomont_snow_depth">Snow depth: %1$s cm</string>
+    <string name="meteomont_fresh_snow">Fresh snow: %1$s cm</string>
+    <string name="meteomont_observation_altitude">Reported at %1$s m a.m.s.l.</string>
+    <string name="meteomont_geometry">%1$d pieces · %2$d holes · source geometry preserved</string>
+    <string name="meteomont_report">Open original bulletin</string>
+    <string name="meteomont_report_external">Open external provider bulletin</string>
+    <string name="meteomont_external_note">No Meteomont forecast for this area; it is covered by an external provider.</string>
+    <string name="meteomont_no_forecast">No Meteomont forecast available for this area.</string>
+    <string name="meteomont_open_failed">No app available to open the bulletin</string>
+    <string name="meteomont_unavailable">No source value</string>
+    <string name="meteomont_plugin_descr">Shows live avalanche danger areas from Meteomont (Carabinieri). Data is downloaded only on explicit request.</string>
+    <string name="meteomont_show">Show layer</string>
+    <string name="meteomont_hide">Hide layer</string>
+    <string name="meteomont_refresh">Refresh now</string>
+    <string name="meteomont_focus_all">Show all areas</string>
+    <string name="meteomont_download_confirm_title">Download Meteomont data?</string>
+    <string name="meteomont_download_confirm_message">No Meteomont data is cached yet. Showing the layer will download the latest bulletin data from the Meteomont service. Internet access is required.</string>
+    <string name="meteomont_status_loading">Loading Meteomont data…</string>
+    <string name="meteomont_status_no_data">No Meteomont data loaded yet. Nothing is downloaded automatically; use Refresh now to fetch the latest data.</string>
+    <string name="meteomont_status_loaded">Meteomont · %1$d groups · source reference %2$s</string>
+    <string name="meteomont_status_error">Meteomont error: %1$s</string>
+    <string name="meteomont_name">Snow maps (Meteomont)</string>
+    <string name="meteomont_legend">Legend</string>
+    <string name="meteomont_legend_title">Avalanche legend</string>
+    <string name="meteomont_legend_danger_title">Avalanche danger scale</string>
+    <string name="meteomont_legend_problems_title">Avalanche problems</string>
+    <string name="meteomont_legend_no_snow">No snow</string>
+    <string name="meteomont_legend_no_forecast">No forecast / external provider</string>
+    <string name="meteomont_problem_new_snow">New snow</string>
+    <string name="meteomont_problem_wind_slab">Wind-drifted snow</string>
+    <string name="meteomont_problem_persistent_weak_layer">Persistent weak layer</string>
+    <string name="meteomont_problem_wet_snow">Wet snow</string>
+    <string name="meteomont_problem_gliding_snow">Gliding snow</string>
+    <string name="meteomont_problem_cornices">Cornices</string>
+    <string name="meteomont_dialog_title">Snow maps (Meteomont) · %1$s</string>
 <!--
 	README:
 	- The preferred way to help with translations is via https://hosted.weblate.org/engage/osmand/

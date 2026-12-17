@@ -15,6 +15,7 @@ public interface OsmAndCustomizationConstants {
 	String DRAWER_AV_NOTES_ID = DRAWER_ITEM_ID_SCHEME + "av_notes";
 	String DRAWER_OSM_EDITS_ID = DRAWER_ITEM_ID_SCHEME + "osm_edits";
 	String DRAWER_WEATHER_FORECAST_ID = DRAWER_ITEM_ID_SCHEME + "weather_forecast";
+	String DRAWER_METEOMONT_ID = DRAWER_ITEM_ID_SCHEME + "meteomont";
 	String DRAWER_ANT_PLUS_ID = DRAWER_ITEM_ID_SCHEME + "ant_plus";
 	String DRAWER_BACKUP_RESTORE_ID = DRAWER_ITEM_ID_SCHEME + "backup_restore";
 	String DRAWER_SEARCH_ID = DRAWER_ITEM_ID_SCHEME + "search";
