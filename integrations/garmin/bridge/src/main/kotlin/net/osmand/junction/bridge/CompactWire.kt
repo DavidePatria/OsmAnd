@@ -11,9 +11,9 @@ object CompactWire {
         "routing_branches","route_only","selected","branch","context",
         "motorcycle road context; intersections do not imply connectivity","motorcycle road context with level ordering") +
         (0..3).map { "j$it" } + (1..40).map { "c$it" } + listOf("arrived")
-    fun encode(reply: Map<String,Any>): ByteArray {
+    fun encode(reply: Map<String,Any>, extended: Boolean = false): ByteArray {
         require(reply["version"]==1 && reply["kind"] in listOf("junction_snapshot","junction_unavailable"))
-        val w=Writer();w.u(74);w.u(67);w.u(2)
+        val w=Writer();w.u(74);w.u(67);w.u(if(extended)3 else 2)
         val unavailable=reply["kind"]=="junction_unavailable";w.u(if(unavailable)1 else 0)
         w.text(reply["epoch"] as String);w.u(reply["requestId"] as Int)
         if(unavailable)w.text(reply["reason"] as String) else {
@@ -40,6 +40,10 @@ object CompactWire {
             }
             w.u(if(s.containsKey("destination"))1 else 0)
             if(s.containsKey("destination"))w.point(s["destination"] as List<*>)
+            if(extended) {
+                w.u(if(s.containsKey("remainingTimeSeconds"))1 else 0)
+                if(s.containsKey("remainingTimeSeconds"))w.u(s["remainingTimeSeconds"] as Int)
+            }
         }
         return w.bytes.toByteArray().also { require(it.size<=8192) }
     }

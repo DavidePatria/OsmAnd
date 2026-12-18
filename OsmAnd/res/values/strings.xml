@@ -1,7 +1,25 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
-    <string name="junction_companion_auto_start">Start Garmin junction companion</string>
-    <string name="junction_companion_auto_start_summary">Start the companion and request opening the watch app when navigation starts.</string>
+    <string name="junction_companion_open_watch">Open Junction on the watch automatically</string>
+    <string name="junction_companion_open_watch_summary">When Junction is offered at navigation start, request opening it on the watch. Garmin may ask you to confirm on the watch.</string>
+    <string name="junction_companion_go">Go</string>
+    <string name="junction_companion_connect">Connect Junction to your watch</string>
+    <string name="junction_companion_connect_summary">Open the standalone watch app, then connect or retry here.</string>
+    <string name="junction_companion_navigation_required">Start OsmAnd navigation before connecting Junction.</string>
+    <string name="junction_companion_connecting">Connecting to Junction… This attempt stops after 30 seconds if the watch does not respond.</string>
+    <string name="junction_companion_ready">Junction is ready on your watch.</string>
+    <string name="junction_companion_timeout">Junction did not respond within 30 seconds. Open the app on your Garmin, then retry.</string>
+    <string name="junction_companion_setup_required">Set up nearby-device permission and choose your watch in the companion. Stop any existing data-screen connection first.</string>
+    <string name="junction_companion_setup">Set up companion</string>
+    <string name="junction_companion_failed">Could not start the Junction connection. Check the companion, then retry.</string>
+    <string name="junction_companion_busy">Stop the existing data-screen connection in the companion before connecting the standalone app.</string>
+    <string name="junction_plugin_name">Garmin Junction</string>
+    <string name="junction_plugin_description">Share upcoming junction diagrams with the separate Garmin Junction companion.</string>
+    <string name="junction_profile_description">The startup prompt applies to %1$s.</string>
+    <string name="junction_companion_prompt_title">Connect Garmin Junction</string>
+    <string name="junction_companion_prompt_message">Open the Junction app on your Garmin, then tap Go.</string>
+    <string name="junction_companion_auto_start">Offer Junction when navigation starts</string>
+    <string name="junction_companion_auto_start_summary">Connect the standalone watch app when navigation starts, using the opening method selected below.</string>
     <string name="junction_companion_start_manually">Open the junction companion to connect your watch.</string>
 <!--
 	README:

@@ -8,6 +8,7 @@
   "garmin_key": "/private/path/to/ciq_dev_key.der",
   "bridge_debug_keystore": "",
   "garmin_library_path": "",
+  "garmin_gtk_theme": "Adwaita:light",
   "osmand_api_aar": "",
   "adb_serial": "",
   "java_home": ""

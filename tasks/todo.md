@@ -1,5 +1,121 @@
 # Execution tasks: Garmin junction companion
 
+## Selectable standalone watch opening (2026-11-21)
+
+- [x] Add a per-profile opt-in for an SDK watch-opening request; preserve the
+  default manual-open / Go flow and one request per attempt.
+- [ ] Verify the automatic request, confirmation, connection and prior
+  approximately two-minute exit on the physical watch. The choice does not
+  establish that the earlier physical timeout is fixed.
+
+## Fēnix 6 Pro Solar (2026-11-21)
+
+- [x] Prepare a separate standalone Fēnix 6 Pro build and run SDK state tests.
+- [ ] User visual review; live phone delivery, small-screen layout, haptics and
+  physical behavior remain open. No device transfer has been performed.
+
+## Watch pages (2026-11-21)
+
+- [ ] Validate the standalone watch's three pages: junction, OsmAnd time to
+  destination with next-turn distance, and watch time. Up/down switch pages;
+  arrival returns to its dedicated screen. Replay controls remain unchanged.
+- [ ] Check live delivery, visual layout and physical controls. Matching
+  milestone phone APKs were built and hashed; no physical install was performed.
+
+## Latest: haptics and Piazza roundabout
+
+- [x] Implement one 300 ms pulse per newly displayed native junction; retain
+  identity through distance updates, loading, stale data and reconnect. Simulator
+  SDK tests 29/29 and live seven-junction/seven-call route pass. Hardware feel and
+  vibration settings remain unverified. Identity collision on different reroutes
+  with the same session/index/maneuver remains a protocol limitation.
+- [x] Preserve exact user route, plus separately labeled 825 m native Piazza
+  approach with identical entry/exit and requested destination. Full live baseline
+  reproduces zero after entry and the 75 m selected-path cutoff before 130.3 m exit.
+- [x] Fix and live-check Piazza distance and exit representation using the native
+  roundabout end offset, expanded bounded window and preserved gray alternatives.
+  The user prefers one full diagram and exit countdown. 37 inside samples counted
+  132 m → 1 m; 36 paths and native/watch arrival passed. Visual readability and
+  physical-watch checks remain open.
+- [x] Recheck the two captured 32-path fallbacks: with a 40-path budget they now
+  retain map context (40/39 paths). Scenes above bounded capacity may still fall back.
+- [ ] Investigate the unexplained physical watch exit and verify on real devices.
+
+Private evidence and a launchable one-pass route are in
+`build/garmin-review/piazza-re-di-roma/`; no personal locations are tracked.
+
+## Immediate investigation — simulated endurance and reported watch exit
+
+**Status:** in_progress. User priority: reproduce and diagnose the reported watch
+return to its face before implementing preloading. The physical cause is unknown.
+
+Latest steering: routine tests must be short. The long realistic run was deliberately
+interrupted with seven completed journeys; it is preserved, not a four-hour pass.
+`sim-suite-short/` now has five native routes around 600 m each. Default regression
+is one pass with a 30-minute cap and normal early exit; smoke is one focus route,
+five-minute cap. Only explicit endurance repeats/accepts hours. Focused smoke
+measured 3.06 min wall time and reproduced both capacity failures. 108 host tests
+pass. The user connected the updated SDK; its live query confirmed CONNECTED.
+A normal five-second observer exit then left the SDK NOT_CONNECTED, correctly
+detected six seconds later. The restarted simulator later retained CONNECTED after the completed cache smoke.
+Use a manual Connection → Start only when the actual query reports disconnected;
+routes within a suite share one connection.
+Native REALISTIC controls motion/advancement; scripted edge cases remain deferred.
+The requested bounded turn cache and focused live verification are now complete;
+see its checkpoint below. See short REVIEW.md and the
+latest verification for exact evidence and remaining checks.
+
+- [x] Calculate all 20 directed pairs from five private points in native OsmAnd;
+  freeze the five with most non-straight instructions, park 15, and write separate
+  private point/route/timing reports. Estimated selected simulation time: 3.005 h
+  at 10 m/s, plus setup; this is not measured endurance completion.
+- [x] Add explicit-Waydroid-only runner, live watch observer with bounded memory,
+  atomic results and flushed logs, native-arrival/draw-ACK gates and fail-stop
+  behavior. Cold SDK preparation needs one manual Connection → Start action;
+  no manual action is expected between routes on the retained connection.
+- [x] Verify 95 host tests, x86 debug build/native planning, observer compilation,
+  and a 90-second live smoke with normal timer exit. The short run is correctly
+  incomplete because it cannot finish the selected routes.
+- [x] Inspect the deliberately interrupted `sim-suite-realistic/endurance-01` output;
+  distinguish simulator crashes, stalls, timeouts and host interruptions. At the
+  seven journeys completed; no crash recorded, two capacity failures saved.
+- [x] Check actual SDK readiness before and after a normal bounded app exit.
+  Result: CONNECTED before; code-0 observer exit; NOT_CONNECTED after six seconds.
+  Fresh query correctly rejects disconnection, but it does not fix the simulator
+  lifecycle/manual menu requirement. Evidence: `sim-suite-short/idle-sdk-probe/`.
+- [ ] Measure the first full five-case short regression pass; native planning of
+  all five and a completed focused smoke are verified, not full short-pass timing.
+- [ ] Reproduce the physical exit with useful evidence if simulator testing does
+  not reproduce it; simulator stability alone cannot close the physical issue.
+- [ ] Investigate two captured R007 capacity fallbacks (35/33 context pieces over
+  the ordinary 32-path budget), which caused about 69 seconds of route-only drawing
+  in the first pass. Preserve all relevant motor-road arms and the active run's
+  baseline. Saved live samples/native captures are under private
+  `sim-suite-realistic/findings/path-capacity/`; no fix is implemented.
+
+**Upcoming-turn cache — focused verification complete:** current + next Android
+scene, one worker, native advancement, strict route/lifecycle invalidation. 32 JVM
+junction tests, 108 host tests and x86 APK build pass. Actual live Q003 completed
+native/watch arrival and normal exit in 188.6 s. Four geometries exactly equal
+uncached baseline; two ~1 s inter-turn loading episodes reduced to zero in this
+one run. Source is idle, SDK remains CONNECTED after this normal exit. Earlier
+idle-probe disconnection is not universal. Full five-case/physical verification
+remain open. Evidence: `turn-cache/analysis.json` and `smoke-01/`.
+
+Host simulator crashed separately with SIGSEGV/GTK main-thread frames BEFORE cache
+installation; preserved diagnostics in `turn-cache/simulator-failure/`. Root cause
+unknown. Reopening recovered the simulator, not a verified permanent fix. The
+32-piece capacity fallback remains open and is unrelated to caching; this is our
+format budget, not a Garmin 32-road cap. Physical watch-exit cause also remains open.
+
+Deferred by the user's native-first choice: reproducible seeded stationary stops before/inside/after junctions,
+with fresh same-position zero-speed fixes. Pausing/frozen fixes are a different
+test. Compare native advancement and watch generation to investigate the user's
+traffic-light premature-change report independently from preloading.
+
+Instructions: `integrations/garmin/SIMULATOR_TESTS.md`; all private evidence under
+ignored `build/garmin-review/sim-suite-rome/`. No new commit is authorized.
+
 Read [plan.md](plan.md) first. T00 is complete; T01/T02/T03 are partially verified. The T06 raw-data probe checkpoint passes; geometry-usability review remains in progress. The user explicitly prioritized T06 before further watch integration. Read [verification.md](verification.md) for the reviewed evidence and outstanding gates. Record each task as `not_started`, `in_progress`, `pass`, `fail`, or `blocked`, with evidence paths. Do not mark a task complete using future-tense claims.
 
 Commands mentioning `integrations/garmin/dev.py`, new test classes or new apps are the interface to implement. Existing Gradle task names must be confirmed during baseline setup. `build/garmin-review/` is ignored output. The user subsequently authorized focused local commits for this checkpoint; pushing remains manual.
@@ -461,6 +577,11 @@ exact format and alternatives in integrations/garmin/wire.md.
 
 **Status:** in_progress. User explicitly chose keeping the bridge SEPARATE.
 
+2026-11-20: T19 supersedes watch-open requests for the new OsmAnd Go path: the
+user opens the standalone watch app manually. Manual bridge Start retains its
+existing once-per-explicit-start watch-open behavior. Earlier evidence remains
+in verification with its original scope.
+
 - [ ] Checkered flag marks the real destination when in the visible scene; no
   changes to unrelated road geometry or false intermediate-point arrival.
 - [ ] Native arrival produces a dedicated watch screen; cancellation does not.
@@ -471,3 +592,65 @@ exact format and alternatives in integrations/garmin/wire.md.
   handle already-running/not-installed/refused/failed states without prompt loops.
 - [ ] Build/tests pass and actual Waydroid/simulator coverage is recorded separately
   from physical Garmin Connect prompt behavior; handoff docs remain current.
+
+
+## T18 — Upstream review: optional Junction plugin boundary (2026-11-20)
+
+**Status:** complete for the local software refactor; public-release/hardware gates remain open. Explicitly authorized by the user; moving-map work is paused.
+
+- [x] Preserve current watch fixes/evidence separately and save the moving-map
+  experiment on `codex/moving-map`; remove its implementation from the plugin branch.
+- [x] Move launcher, preference, adapter, cache/worker ownership into an optional
+  plugin; omit export when disabled and close in-flight work on disable.
+- [x] Replace the routing-specific launcher reference with a generic following-mode
+  notification; keep the optional v1 API/wire formats compatible.
+- [x] Make development identity, icon and diagnostics explicitly opt-in; restore
+  upstream default debug behavior and keep diagnostics out of release sources.
+- [x] Verify ordinary/isolated build identities and manifest boundaries, plugin
+  lifecycle instrumentation, API compatibility and enabled native geometry behavior.
+- [x] Record exact outcomes and limitations, review the final diff, and create a
+  cohesive validated local checkpoint. No push or upstream PR is authorized.
+
+Review boundary and reproduction: `integrations/garmin/PLUGIN_REVIEW.md`.
+Private evidence: `build/garmin-review/plugin-refactor/`.
+
+## T19 — OsmAnd startup for the standalone watch app (2026-11-20)
+
+**Status:** complete for the local software checkpoint; physical/release gates
+remain open. Scope supersedes extending this startup flow to the activity data
+field; existing data-field behavior remains unchanged.
+
+- [x] After navigation starts, offer an OsmAnd prompt to open Junction manually
+  on the Garmin and tap Go. Keep this inside the optional plugin.
+- [x] Go starts the separate bridge and connects to the selected watch without
+  requiring a routine switch to the bridge or a separate Connect action.
+  First-time permissions/device setup may still need the bridge UI.
+- [x] Bound unsuccessful connection attempts and expose an explicit retry;
+  do not try indefinitely or repeatedly prompt to open the watch app.
+- [x] Do not extend this automation to the data field or automatically launch
+  a Garmin activity. Native OsmAnd navigation continues independently.
+- [x] If readiness is displayed, distinguish SDK connection from actual watch
+  acknowledgement. Verify software behavior and record physical gates honestly.
+
+Evidence: `build/garmin-review/standalone-start/`. All 30 bridge JVM tests, 109
+host tests, five plugin Android tests and five native/Waydroid UI checks pass.
+The final live SDK run acknowledged usable geometry and native arrival, exited
+normally and expired its service after watch silence. The discovered debug SDK
+shutdown/null-receiver crash is fixed; three reconnect cycles and same-process
+CONNECTED state after final cleanup pass. No source routing or wire changes.
+The light simulator preference is preserved. First-permission/multiple-watch/
+busy-field UI paths were compiled/reviewed, not freshly exercised; physical and
+production-release gates remain open.
+
+## T20 — Update the connected phone (2026-11-20)
+
+**Status:** complete for deployment. The user explicitly authorized the connected
+phone update; physical navigation/watch testing was not requested or performed.
+
+- [x] Verify the USB phone, existing development identities and matching signing keys.
+- [x] Preserve the existing Diagnostics bridge identity in debug startup discovery.
+- [x] Add the user-requested ARM64/companion build requirement for every milestone to AGENTS.md.
+- [x] Build current ARM64 source and Diagnostics companion APKs.
+- [x] Update owner-user development apps in place and verify installed hashes;
+  preserve the personal OsmAnd app and application data.
+- [x] Record deployment evidence separately from unexecuted physical navigation tests.

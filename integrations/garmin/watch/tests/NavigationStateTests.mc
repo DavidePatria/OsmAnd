@@ -8,6 +8,50 @@ function testScene() as Dictionary {
         "anchors"=>[{"id"=>"a","point"=>[0,0],"routeIndex"=>1}],
         "paths"=>[{"id"=>"route","role"=>"selected","points"=>[[0,-100],[0,0],[100,0]],"anchorRefs"=>[["a",1]]}]};
 }
+(:test) function junctionLabelsFitForerunner265Screen(logger as Test.Logger) as Boolean {
+    var left=JunctionLabelLayout.chooseAway(208,208,42,71,416,416,[82,344],[],[-1,0]);
+    if (left==null || !JunctionLabelLayout.fits(left[0],left[1],left[2],left[3],416,416,82,344,[])) {return false;}
+    var right=JunctionLabelLayout.chooseAway(224,208,42,71,416,416,[82,344],[left],[1,0]);
+    return right!=null && JunctionLabelLayout.fits(right[0],right[1],right[2],right[3],416,416,82,344,[left]) && left[0]+left[2]<208 && right[0]>224;
+}
+(:test) function junctionLabelsAvoidCollisionsAndRoundEdges(logger as Test.Logger) as Boolean {
+    var placed=[];
+    var positions=[[227,227],[231,230],[225,232],[235,225]];
+    for (var i=0;i<positions.size();i+=1) {
+        var p=positions[i],box=JunctionLabelLayout.choose(p[0],p[1],42,71,454,454,89,379,placed);
+        if (box==null || !JunctionLabelLayout.fits(box[0],box[1],box[2],box[3],454,454,89,379,placed)) {return false;}
+        placed.add(box);
+    }
+    var edge=JunctionLabelLayout.choose(425,220,42,71,454,454,89,379,[]);
+    if (edge==null || !JunctionLabelLayout.fits(edge[0],edge[1],edge[2],edge[3],454,454,89,379,[])) {return false;}
+    var left=JunctionLabelLayout.chooseAway(227,227,42,71,454,454,[89,379],[],[-1,0]);
+    var right=JunctionLabelLayout.chooseAway(243,227,42,71,454,454,[89,379],[left],[1,0]);
+    return left!=null && right!=null && left[0]+left[2]<227 && right[0]>243;
+}
+(:test)
+function junctionAlertFiresOncePerDisplayedNativeDecision(logger as Test.Logger) as Boolean {
+    var alert=new JunctionAlert(),scene=testScene();
+    if (!alert.shouldAlert(scene,"active") || alert.shouldAlert(scene,"active")) { return false; }
+    scene["seq"]=2;scene["generation"]=2;scene["distanceM"]=50;
+    if (alert.shouldAlert(scene,"active")) { return false; }
+    if (alert.shouldAlert(null,"unavailable") || alert.shouldAlert(scene,"stale_transport") || alert.shouldAlert(scene,"active")) { return false; }
+    scene["anchors"][0]["routeIndex"]=2;
+    if (!alert.shouldAlert(scene,"active") || alert.shouldAlert(scene,"active")) { return false; }
+    scene["maneuver"]="TL";
+    return alert.shouldAlert(scene,"active") && !alert.shouldAlert(scene,"active");
+}
+(:test)
+function junctionAlertWaitsForGeometryAndResetsAfterRoute(logger as Test.Logger) as Boolean {
+    var alert=new JunctionAlert(),scene=testScene();scene["geometryMode"]="unavailable";
+    if (alert.shouldAlert(scene,"active")) { return false; }
+    scene["geometryMode"]="routing_branches";
+    if (!alert.shouldAlert(scene,"active")) { return false; }
+    alert.shouldAlert(null,"arrived");
+    if (!alert.shouldAlert(scene,"active")) { return false; }
+    alert.shouldAlert(null,"idle");
+    if (!alert.shouldAlert(scene,"active")) { return false; }
+    scene["session"]="new-session";return alert.shouldAlert(scene,"active");
+}
 (:test)
 function decoderRejectsMalformedScene(logger as Test.Logger) as Boolean {
     var s=testScene();s["version"]=2;if (SceneDecoder.decode(s)!=null) { return false; }
@@ -78,6 +122,11 @@ function contextBudgetAndNoInventedConnectivity(logger as Test.Logger) as Boolea
     s["paths"][1]["anchorRefs"]=[["a",0]];
     if (SceneDecoder.decode(s)!=null) { return false; }
     s["paths"][1]["anchorRefs"]=[];s["geometryMode"]="routing_branches";
+    if (SceneDecoder.decode(s)!=null) { return false; }
+    s["geometryMode"]="map_context";
+    for (var i=28;i<39;i+=1) { s["paths"].add({"id"=>"c"+i,"role"=>"context","points"=>[[10,i],[100,i]],"anchorRefs"=>[]}); }
+    if (s["paths"].size()!=40 || SceneDecoder.decode(s)==null) { return false; }
+    s["paths"].add({"id"=>"overflow","role"=>"context","points"=>[[0,0],[10,10]],"anchorRefs"=>[]});
     return SceneDecoder.decode(s)==null;
 }
 
@@ -139,4 +188,16 @@ function incompleteOrLegacyLayerMetadataIsRejected(logger as Test.Logger) as Boo
     var decoded=SceneDecoder.decode(scene);if(decoded==null) {return false;}
     scene["destination"][0]+=1;
     return decoded["destination"][0]==end[0] && SceneDecoder.decode(scene)==null;
+}
+
+(:test)
+function ownedCompactSceneStillValidatesAndRejectsStaleUpdates(logger as Test.Logger) as Boolean {
+    var state=new NavigationState(),s=testScene();
+    if(!state.acceptOwned(s,100) || state.scene()["distanceM"]!=100) { return false; }
+    var stale=testScene();stale["distanceM"]=9;
+    if(state.acceptOwned(stale,200) || state.scene()["distanceM"]!=100) { return false; }
+    var bad=testScene();bad["seq"]=2;bad["paths"][0]["points"][0]=[3000,3000];
+    if(state.acceptOwned(bad,300) || state.scene()["distanceM"]!=100) { return false; }
+    var newer=testScene();newer["seq"]=2;newer["distanceM"]=55;
+    return state.acceptOwned(newer,400) && state.scene()["distanceM"]==55;
 }

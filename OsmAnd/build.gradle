@@ -22,6 +22,9 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 //        </unzip>
 // Less important
 
+// Opt in only for the isolated companion development app and shell diagnostics.
+def junctionDevelopment = providers.gradleProperty("junctionDevelopment").map { it.toBoolean() }.getOrElse(false)
+
 android {
 	signingConfigs {
 		development {
@@ -82,8 +85,11 @@ android {
 
 	sourceSets {
 		debug {
-			manifest.srcFile "AndroidManifest-debug.xml"
-			java.srcDir "src-debug"
+			manifest.srcFile junctionDevelopment ? "AndroidManifest-junction.xml" : "AndroidManifest-debug.xml"
+			if (junctionDevelopment) {
+				java.srcDir "src-debug"
+				res.srcDir "src-junction/res"
+			}
 		}
 		gplayFull {
 			java.srcDirs = ["src-google", "src-gplay"]
@@ -163,11 +169,10 @@ android {
 	buildTypes {
 		debug {
 			signingConfig signingConfigs.development
-			// Separate development identity (net.osmand.plus.junction) so the
-			// dev APK never conflicts with the user's F-Droid-signed install.
-			applicationIdSuffix ".junction"
-			// Distinguish the dev install from the F-Droid OsmAnd~ in the launcher.
-			resValue "string", "app_name", "OsmAnd~ Junction"
+			if (junctionDevelopment) {
+				applicationIdSuffix ".junction"
+				resValue "string", "app_name", "OsmAnd~ Junction"
+			}
 		}
 		release {
 			signingConfig signingConfigs.publishing

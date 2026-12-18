@@ -18,6 +18,7 @@ object SnapshotCodec {
             if (raw.containsKey(key)) result[key] = ((raw[key] as Int).toLong()+age).coerceAtMost(60_000).toInt()
         }
         if (raw.containsKey("speedDmps")) result["speedDmps"] = raw["speedDmps"] as Int
+        if (raw.containsKey("remainingTimeSeconds")) result["remainingTimeSeconds"] = raw["remainingTimeSeconds"] as Int
         if (raw.containsKey("destination")) result["destination"] = (raw["destination"] as List<*>).toList()
         // Raw maps are freshly owned; normalize away future/unknown fields before SDK serialization.
         result["anchors"] = (raw["anchors"] as List<*>).map { a ->
@@ -62,10 +63,11 @@ object SnapshotCodec {
         require(number(raw["distanceM"],0,1_000_000) && number(raw["radiusDm"],1,2000))
         require(listOf("sourceAgeMs","fixAgeMs").all { number(raw[it],0,60_000) })
         if (raw.containsKey("progressAgeMs") || raw.containsKey("speedDmps")) require(number(raw["progressAgeMs"],0,60_000) && number(raw["speedDmps"],0,700))
+        if (raw.containsKey("remainingTimeSeconds")) require(number(raw["remainingTimeSeconds"],0,1_000_000))
         val radius=raw["radiusDm"] as Int;val context=mode in listOf("map_context","layer_context")
         val anchors=raw["anchors"] as? List<*> ?: error("anchors")
         val paths=raw["paths"] as? List<*> ?: error("paths")
-        require(anchors.size<=4 && paths.size<=(if(mode=="layer_context")40 else if(context)32 else 8))
+        require(anchors.size<=4 && paths.size<=(if(context)40 else 8))
         val byId=mutableMapOf<String,List<*>>()
         anchors.forEach { a ->
             val item=a as? Map<*, *> ?: error("anchor")

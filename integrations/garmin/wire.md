@@ -1,4 +1,11 @@
-# Compact SDK transport (JC1 / JC2)
+# Compact SDK transport (JC1 / JC2 / JC3)
+
+The standalone watch can request `compactVersion=3`. For that request only, the
+bridge emits JC3, which appends a presence flag and optional unsigned
+`remainingTimeSeconds` after the JC2 destination field. Older watches and the
+activity field continue to receive JC2. The source value is OsmAnd's native
+remaining time to destination; absence means unavailable, not zero. The watch
+only displays it while the existing navigation freshness checks pass.
 
 This is a lossless encoding at the Garmin SDK boundary. OsmAnd's API JSON and the
 logical scene/envelope contract are unchanged. Android `CompactWire` emits a

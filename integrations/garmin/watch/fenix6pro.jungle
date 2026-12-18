@@ -1,0 +1,3 @@
+project.manifest = fenix6pro-manifest.xml
+base.resourcePath = resources
+base.sourcePath = source;navigation

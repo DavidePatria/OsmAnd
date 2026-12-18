@@ -111,6 +111,7 @@ def generate(recorded, directory, watch, speed, scenario, hold=False, trace_fram
 def ensure_simulator(cfg,out_dir):
     sdk=Path(cfg.get('garmin_sdk') or os.environ['GARMIN_SDK_HOME']).expanduser()
     env=os.environ.copy()
+    env['GTK_THEME'] = cfg.get('garmin_gtk_theme', 'Adwaita:light')
     if cfg.get('garmin_library_path'):env['LD_LIBRARY_PATH']=str(Path(cfg['garmin_library_path']).expanduser())+os.pathsep+env.get('LD_LIBRARY_PATH','')
     try:
         with socket.create_connection(('127.0.0.1',1234),timeout=1):return sdk,env,{'simulator':'reused_listener'}
@@ -154,6 +155,7 @@ def run_replay(dev,cfg,out_dir,scenario,speed,timeout,capture=None,maneuver=None
         if dev.build_watch(cfg,out_dir/'build',jungle=jungle):raise RuntimeError('actual watch compilation failed')
         build=json.loads((out_dir/'build/build.json').read_text());sdk=Path(cfg.get('garmin_sdk') or os.environ['GARMIN_SDK_HOME']).expanduser()
         env=os.environ.copy()
+        env['GTK_THEME'] = cfg.get('garmin_gtk_theme', 'Adwaita:light')
         if cfg.get('garmin_library_path'):env['LD_LIBRARY_PATH']=str(Path(cfg['garmin_library_path']).expanduser())+os.pathsep+env.get('LD_LIBRARY_PATH','')
         try:
             with socket.create_connection(('127.0.0.1',1234),timeout=1):report['simulator']='reused_listener'
@@ -216,18 +218,24 @@ def check_protocol(dev,out_dir):
     return 0 if ok else 1
 
 
-def check_watch(dev,cfg,out_dir):
+def check_watch(dev,cfg,out_dir,field=False):
     import re
     out_dir.mkdir(parents=True,exist_ok=True)
     watch=dev.TOOL_DIR/'watch';jungle=out_dir.resolve()/'tests.jungle'
-    jungle.write_text('project.manifest = '+json.dumps(str(watch/'manifest.xml'))+'\nbase.resourcePath = '+json.dumps(str(watch/'resources'))+
-                      '\nbase.sourcePath = '+ ';'.join(json.dumps(str(p)) for p in [watch/'source',watch/'live',watch/'tests'])+'\n')
-    report={'suite':'actual-monkey-c-state-tests','status':'fail'};client=None
+    sources = ([watch/'datafield'] + [watch/'source'/name for name in
+               ('NavigationState.mc','CompactWire.mc','NavigationRequestGate.mc','JunctionAlert.mc','JunctionRenderer.mc')] + [watch/'tests']
+               if field else [watch/'source',watch/'live',watch/'tests'])
+    device=cfg.get('garmin_device') or 'fr970'
+    manifest = ('fr265-datafield-manifest.xml' if field else 'fr265-manifest.xml') if device=='fr265' else ('datafield-manifest.xml' if field else 'manifest.xml')
+    if device=='fenix6pro' and not field: manifest='fenix6pro-manifest.xml'
+    jungle.write_text('project.manifest = '+json.dumps(str(watch/manifest))+'\nbase.resourcePath = '+json.dumps(str(watch/'resources'))+
+                      '\nbase.sourcePath = '+ ';'.join(json.dumps(str(p)) for p in sources)+'\n')
+    report={'suite':'actual-monkey-c-field-state-tests' if field else 'actual-monkey-c-state-tests','status':'fail'};client=None
     try:
         if dev.build_watch(cfg,out_dir/'build',jungle=jungle,unit_tests=True):raise RuntimeError('unit-test compilation failed')
         build=json.loads((out_dir/'build/build.json').read_text())
         sdk,env,simulator=ensure_simulator(cfg,out_dir);report.update(simulator)
-        command=[str(sdk/'bin/monkeydo'),build['artifact'],'fr970','-t']
+        command=[str(sdk/'bin/monkeydo'),build['artifact'],device,'-t']
         with (out_dir/'tests.log').open('wb') as log:
             client=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,env=env,start_new_session=True)
         code=client.wait(timeout=60)

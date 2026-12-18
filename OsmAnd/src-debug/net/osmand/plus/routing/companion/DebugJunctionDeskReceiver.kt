@@ -9,6 +9,8 @@ import android.os.Looper
 import net.osmand.aidl.AidlPermissionGroup
 import net.osmand.Location
 import net.osmand.plus.OsmandApplication
+import net.osmand.plus.plugins.PluginsHelper
+import net.osmand.plus.plugins.junction.JunctionPlugin
 import net.osmand.plus.routing.NextDirectionInfo
 import net.osmand.plus.settings.enums.SimulationMode
 import org.json.JSONObject
@@ -22,11 +24,12 @@ class DebugJunctionDeskReceiver : BroadcastReceiver() {
         val app = context.applicationContext as OsmandApplication
         val request = intent.getStringExtra("request")?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,64}")) } ?: return
         val operation = intent.getStringExtra("operation") ?: "state"
-        val result = JSONObject().put("request", request).put("operation", operation).put("deskVersion", 1)
+        val result = JSONObject().put("request", request).put("operation", operation).put("deskVersion", 2)
         try {
             check(!app.isApplicationInitializing) { "initializing" }
             val helper = app.routingHelper
             val simulation = app.locationProvider.locationSimulation
+            val plugin = checkNotNull(PluginsHelper.getPlugin(JunctionPlugin::class.java))
             if (operation != "state") {
                 require(intent.getStringExtra("scenario") == "current-route") { "named scenario required" }
             }
@@ -34,12 +37,19 @@ class DebugJunctionDeskReceiver : BroadcastReceiver() {
                 "state" -> Unit
                 "start" -> {
                     check(helper.isRouteCalculated && !helper.isRouteBeingCalculated) { "route not ready" }
+                    val requestedMode = when (intent.getStringExtra("simulation_mode") ?: "constant") {
+                        "constant" -> SimulationMode.CONSTANT
+                        "realistic" -> SimulationMode.REALISTIC
+                        else -> error("unsupported simulation mode")
+                    }
+                    val requestedSpeed = intent.getFloatExtra("speed_mps", 10f)
+                    require(requestedSpeed.isFinite() && requestedSpeed in 1f..35f) { "speed outside test bounds" }
                     simulation.stop()
                     restoreSettings(app)
                     oldMode = app.settings.simulateNavigationMode
                     oldSpeed = app.settings.simulateNavigationSpeed
-                    app.settings.simulateNavigationMode = SimulationMode.CONSTANT.key
-                    app.settings.simulateNavigationSpeed = 10f
+                    app.settings.simulateNavigationMode = requestedMode.key
+                    app.settings.simulateNavigationSpeed = requestedSpeed
                     val version = ++controlVersion
                     val route = helper.route
                     // The existing simulator's stop is cooperative. Let its old
@@ -88,8 +98,11 @@ class DebugJunctionDeskReceiver : BroadcastReceiver() {
                 "pause" -> helper.pauseNavigation()
                 "resume" -> helper.resumeNavigation()
                 "reload" -> app.aidlApi.reloadIndexes()
-                "enable_auto_start" -> app.settings.JUNCTION_AUTO_START.setModeValue(helper.appMode,true)
-                "disable_auto_start" -> app.settings.JUNCTION_AUTO_START.setModeValue(helper.appMode,false)
+                "enable_plugin", "disable_plugin" -> {
+                    check(PluginsHelper.enablePlugin(null, app, plugin, operation == "enable_plugin"))
+                }
+                "enable_auto_start" -> plugin.autoStart.setModeValue(helper.appMode,true)
+                "disable_auto_start" -> plugin.autoStart.setModeValue(helper.appMode,false)
                 "grant_bridge", "deny_bridge" -> {
                     val client = app.aidlApi.getOrCreateConnectedApp(BRIDGE)
                     app.aidlApi.setGroupGranted(client, AidlPermissionGroup.LOCATION, operation == "grant_bridge")
@@ -102,11 +115,15 @@ class DebugJunctionDeskReceiver : BroadcastReceiver() {
                 .put("routeCalculated", helper.isRouteCalculated).put("recalculating", helper.isRouteBeingCalculated)
                 .put("following", helper.isFollowingMode).put("paused", helper.isPauseNavigation)
                 .put("routeFinished", helper.isRouteWasFinished)
-                .put("autoStartEnabled", app.settings.JUNCTION_AUTO_START.getModeValue(helper.appMode))
+                .put("autoStartEnabled", plugin.autoStart.getModeValue(helper.appMode))
+                .put("junctionPluginEnabled", plugin.isEnabled)
+                .put("junctionGeometryWorkers", Thread.getAllStackTraces().keys.count { it.isAlive && it.name == "JunctionGeometry" })
                 .put("deviated", helper.isDeviatedFromRoute).put("simulating", simulation.isRouteAnimating)
                 .put("routePoint", helper.route.currentRoute).put("routePoints", helper.route.immutableAllLocations.size)
                 .put("routeToken", System.identityHashCode(helper.route).toString(16))
                 .put("applicationMode", helper.appMode.stringKey)
+                .put("simulationMode", app.settings.simulateNavigationMode)
+                .put("simulationSpeedMps", app.settings.simulateNavigationSpeed)
                 .put("mapFiles", app.resourceManager.routingMapFiles.size)
             val direction = helper.getNextRouteDirectionInfo(NextDirectionInfo(), false)?.directionInfo
             result.put("nextRouteIndex", direction?.routePointOffset ?: -1)
@@ -114,6 +131,7 @@ class DebugJunctionDeskReceiver : BroadcastReceiver() {
                 result.put("fixTimeMs", it.time).put("fixAgeMs", System.currentTimeMillis() - it.time)
                     .put("fixLatitude", it.latitude).put("fixLongitude", it.longitude)
                     .put("fixSpeedMps", if (it.hasSpeed()) it.speed else JSONObject.NULL)
+                    .put("fixAccuracyM", if (it.hasAccuracy()) it.accuracy else JSONObject.NULL)
             }
             helper.lastProjection?.let {
                 result.put("projectionTimeMs", it.time).put("projectionProvider", it.provider)

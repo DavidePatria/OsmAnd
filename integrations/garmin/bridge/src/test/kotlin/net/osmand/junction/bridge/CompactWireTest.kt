@@ -7,6 +7,17 @@ import org.junit.Test
 import java.io.File
 
 class CompactWireTest {
+    @Test fun extendedFormatIsOptInAndCarriesRemainingTime() {
+        val raw=JSONArray(File("../fixtures/wire/compact.json").readText()).getJSONObject(0).getJSONObject("reply")
+        val scene=SnapshotCodec.decode(raw.getJSONObject("scene").put("remainingTimeSeconds",500).toString(),1,0,0,0)
+        assertEquals(500,scene["remainingTimeSeconds"])
+        val reply=mapOf("version" to 1,"kind" to "junction_snapshot","epoch" to raw.getString("epoch"),"requestId" to raw.getInt("requestId"),"scene" to scene)
+        val legacy=CompactWire.encode(reply)
+        val extended=CompactWire.encode(reply,true)
+        assertEquals(2,legacy[2].toInt())
+        assertEquals(3,extended[2].toInt())
+        assertArrayEquals(byteArrayOf(1,0xF4.toByte(),3),extended.takeLast(3).toByteArray())
+    }
     @Test(expected=IllegalArgumentException::class)
     fun invalidUnicodeCannotSilentlyChangeLabels() {
         val raw=JSONArray(File("../fixtures/wire/compact.json").readText()).getJSONObject(0).getJSONObject("reply")

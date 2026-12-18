@@ -10,6 +10,7 @@ class JunctionApp extends Application.AppBase {
     var echo as EchoClient = new EchoClient();
     var nav as NavigationState = new NavigationState();
     var input as InputAdapter;
+    var page as Number = 0;
 
     function initialize() {
         AppBase.initialize();
@@ -17,11 +18,14 @@ class JunctionApp extends Application.AppBase {
     }
 
     function onStart(state as Dictionary?) as Void {
-        System.println("JUNCTION_START build=" + JUNCTION_BUILD_ID);
+        var fromGlance = state != null && state.hasKey(:launchedFromGlance) && state[:launchedFromGlance] == true;
+        System.println("JUNCTION_START build=" + JUNCTION_BUILD_ID + " fromGlance=" + fromGlance);
         input.start();
     }
 
     function onStop(state as Dictionary?) as Void {
+        // Best-effort only: Garmin may terminate an app without calling onStop.
+        System.println("JUNCTION_STOP");
         input.stop();
     }
 

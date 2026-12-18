@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.AsyncTask;
+import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -44,6 +45,7 @@ import net.osmand.plus.plugins.custom.CustomOsmandPlugin;
 import net.osmand.plus.plugins.custom.CustomRegion;
 import net.osmand.plus.plugins.development.OsmandDevelopmentPlugin;
 import net.osmand.plus.plugins.externalsensors.ExternalSensorsPlugin;
+import net.osmand.plus.plugins.junction.JunctionPlugin;
 import net.osmand.plus.plugins.mapillary.MapillaryPlugin;
 import net.osmand.plus.plugins.panoramax.PanoramaxPlugin;
 import net.osmand.plus.plugins.monitoring.OsmandMonitoringPlugin;
@@ -122,6 +124,7 @@ public class PluginsHelper {
 		allPlugins.add(new MapillaryPlugin(app));
 		allPlugins.add(new PanoramaxPlugin(app));
 		allPlugins.add(new ExternalSensorsPlugin(app));
+		allPlugins.add(new JunctionPlugin(app));
 		allPlugins.add(new VehicleMetricsPlugin(app));
 		allPlugins.add(new AstronomyPlugin(app));
 		allPlugins.add(new AccessibilityPlugin(app));
@@ -826,6 +829,31 @@ public class PluginsHelper {
 		for (OsmandPlugin p : getEnabledPlugins()) {
 			p.updateLocation(location);
 		}
+	}
+
+	public static void onFollowingModeChanged(boolean following) {
+		for (OsmandPlugin plugin : getEnabledPlugins()) {
+			try {
+				plugin.onFollowingModeChanged(following);
+			} catch (Exception error) {
+				LOG.error("Plugin navigation lifecycle failed: " + plugin.getId(), error);
+			}
+		}
+	}
+
+	@Nullable
+	public static Bundle getNavigationSnapshot() {
+		for (OsmandPlugin plugin : getEnabledPlugins()) {
+			try {
+				Bundle snapshot = plugin.getNavigationSnapshot();
+				if (snapshot != null) {
+					return snapshot;
+				}
+			} catch (Exception error) {
+				LOG.error("Plugin navigation snapshot failed: " + plugin.getId(), error);
+			}
+		}
+		return null;
 	}
 
 	public static boolean isDevelopment() {

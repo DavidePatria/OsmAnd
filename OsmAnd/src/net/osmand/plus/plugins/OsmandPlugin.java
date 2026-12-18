@@ -7,6 +7,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
 import android.view.View;
 
 import androidx.annotation.DrawableRes;
@@ -400,6 +401,16 @@ public abstract class OsmandPlugin {
 	}
 
 	public void updateLocation(Location location) {
+	}
+
+	/** Called after navigation following mode changes, including navigation ending. */
+	public void onFollowingModeChanged(boolean following) {
+	}
+
+	/** Optional versioned companion data for the existing, permission-checked app-info API. */
+	@Nullable
+	public Bundle getNavigationSnapshot() {
+		return null;
 	}
 
 	protected void addMyPlacesTab(MyPlacesActivity myPlacesActivity, List<TabItem> mTabs, Intent intent) {

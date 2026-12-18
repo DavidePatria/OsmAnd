@@ -22,14 +22,30 @@ class NavigationService:Service() {
     private val launchGate=WatchLaunchGate()
     private var sdk:ConnectIQ?=null
     private var device:IQDevice?=null
-    private val watch=IQApp(EchoActivity.WATCH_APP_ID)
+    private var watch=IQApp(EchoActivity.WATCH_APP_ID)
+    private var dataField=false
     @Volatile private var source:IOsmAndAidlInterface?=null
     private var bound=false
     @Volatile private var active=true
     private var ready=false
     private var tethered=false
     private var foreground=false
+    private var standalone:StandaloneConnection?=null
+    private var standaloneSession:String?=null
+    private var feedback:ResultReceiver?=null
+    private var terminalStatus:Int?=null
     private val prefs by lazy { getSharedPreferences(PREFS,MODE_PRIVATE) }
+    private val connectionDeadline=object:Runnable {
+        override fun run() {
+            val connection=standalone ?: return
+            if(!active)return
+            if(connection.expired(SystemClock.elapsedRealtime())) {
+                terminalStatus=R.string.navigation_connection_timeout
+                feedback?.send(StandaloneStart.TIMED_OUT,null)
+                feedback=null;active=false;stopSelf()
+            } else main.postDelayed(this,1000)
+        }
+    }
     private val rebind=Runnable { if(active && !bound) bindSource() }
     private val sourceConnection=object:ServiceConnection {
         override fun onServiceConnected(name:ComponentName,binder:IBinder) {
@@ -57,14 +73,48 @@ class NavigationService:Service() {
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
         if(intent?.action==STOP) { stopSelf();return START_NOT_STICKY }
         if(!foreground)return START_NOT_STICKY
-        if(intent?.getBooleanExtra("request_watch_open",false)==true)launchGate.request()
+        val requestedSession=intent?.let { StandaloneStart.session(it) }
+        val requestedFeedback=intent?.let { StandaloneStart.feedback(it) }
+        val requestedField=if(requestedSession!=null)false else prefs.getBoolean("dataField",false)
+        if(sdk!=null && requestedField!=dataField) {
+            // A standalone Go must not replace an existing manually started data-field session.
+            if(requestedSession!=null) {
+                requestedFeedback?.send(StandaloneStart.BUSY,null)
+                return START_NOT_STICKY
+            }
+            status(R.string.navigation_restart_mode,"MODE_CHANGE_RESTART_REQUIRED");stopSelf();return START_NOT_STICKY
+        }
+        if(requestedSession!=null) {
+            if(standaloneSession!=requestedSession) {
+                feedback?.send(StandaloneStart.STOPPED,null)
+                delivery.connectionChanged()
+                standalone=StandaloneConnection(SystemClock.elapsedRealtime())
+                launchGate.newSession(intent?.getBooleanExtra(StandaloneStart.OPEN_WATCH,false)==true)
+            }
+            standaloneSession=requestedSession;feedback=requestedFeedback
+            prefs.edit().putString(StandaloneStart.SESSION,requestedSession).apply()
+            feedback?.send(StandaloneStart.ACCEPTED,StandaloneStart.accepted(this,requestedSession))
+            main.removeCallbacks(connectionDeadline);main.post(connectionDeadline)
+        } else if(standalone!=null) {
+            feedback?.send(StandaloneStart.STOPPED,null)
+            standalone=null;standaloneSession=null;feedback=null
+            prefs.edit().remove(StandaloneStart.SESSION).apply()
+            main.removeCallbacks(connectionDeadline)
+            launchGate.cancel()
+        }
+        if(sdk==null) {
+            dataField=requestedField
+            watch=IQApp(WatchTarget.appId(dataField))
+        }
+        if(standalone==null && WatchTarget.shouldPrompt(dataField,intent?.getBooleanExtra("request_watch_open",false)==true))launchGate.request()
         if(sdk==null) {
             tethered=intent?.getStringExtra("transport")=="tethered"
             bindSource()
             try {
+                GarminSdkLifecycle.checkTransport(tethered)
                 val instance=ConnectIQ.getInstance(this,if(tethered)ConnectIQ.IQConnectType.TETHERED else ConnectIQ.IQConnectType.WIRELESS)
                 sdk=instance
-                instance.initialize(this,false,object:ConnectIQ.ConnectIQListener {
+                GarminSdkLifecycle.initialize(instance,this,tethered,this,object:ConnectIQ.ConnectIQListener {
                     override fun onSdkReady()=onMain { ready=true;selectDevice() }
                     override fun onInitializeError(status:ConnectIQ.IQSdkErrorStatus)=onMain { this@NavigationService.status(R.string.navigation_garmin_unavailable,"SDK_ERROR $status") }
                     override fun onSdkShutDown()=onMain { delivery.connectionChanged();stopSelf() }
@@ -94,11 +144,19 @@ class NavigationService:Service() {
             prefs.edit().putString("devices",list.toString()).apply()
             val chosen=prefs.getLong("deviceId",-1)
             val selected=if(chosen>=0) devices.singleOrNull { it.deviceIdentifier==chosen } else devices.singleOrNull()
-            if(selected==null) { status(R.string.navigation_choose_watch,"DEVICE_SELECTION_REQUIRED count=${devices.size}");return }
+            if(selected==null) {
+                status(R.string.navigation_choose_watch,"DEVICE_SELECTION_REQUIRED count=${devices.size}")
+                if(standalone!=null) {
+                    feedback?.send(StandaloneStart.SETUP_REQUIRED,null)
+                    feedback=null;active=false;stopSelf()
+                }
+                return
+            }
             if(device?.deviceIdentifier==selected.deviceIdentifier) {requestWatchOpen();return}
             device?.let { instance.unregisterForEvents(it) };delivery.connectionChanged();device=selected
             instance.registerForDeviceEvents(selected) { _,state -> onMain {
                 delivery.connectionChanged();status(R.string.navigation_waiting_watch,"DEVICE_STATUS $state")
+                if(state!=IQDevice.IQDeviceStatus.CONNECTED)standalone?.connectionLost(SystemClock.elapsedRealtime())
                 if(state==IQDevice.IQDeviceStatus.CONNECTED)requestWatchOpen()
             } }
             val listener=ConnectIQ.IQApplicationEventListener { sender,_,messages,result -> onMain {
@@ -111,6 +169,7 @@ class NavigationService:Service() {
         } catch(error:Exception) { status(R.string.navigation_garmin_unavailable,"REGISTER_ERROR ${error.javaClass.simpleName}") }
     }
     private fun requestWatchOpen() {
+        if(dataField)return
         val instance=sdk ?: return
         val target=device ?: return
         try {
@@ -127,11 +186,18 @@ class NavigationService:Service() {
         } catch(error:Exception) {Log.w("JunctionBridge","WATCH_OPEN_ERROR ${error.javaClass.simpleName}")}
     }
     private fun receive(target:IQDevice,message:Any?) {
+        if(standalone?.expired(SystemClock.elapsedRealtime())==true) { connectionDeadline.run();return }
         val ticket=delivery.begin(message,SystemClock.elapsedRealtime()) ?: return
         val ack=message as? Map<*, *>
+        if(ack!=null && standalone?.request(ack,SystemClock.elapsedRealtime())==true) {
+            feedback?.send(StandaloneStart.READY,null)
+            status(R.string.navigation_watch_ready,"WATCH_DRAWING_ACKNOWLEDGED")
+        }
         val displayedSeq=ack?.get("displayedSeq") as? Int
         val displayedGeneration=ack?.get("displayedGeneration") as? Int
         val displayedState=ack?.get("displayedState") as? String
+        DiagnosticLog.record(this,"watch_request",JSONObject().put("requestId",ticket.id)
+            .put("displayedGeneration",displayedGeneration).put("displayedSeq",displayedSeq).put("displayedState",displayedState))
         if(displayedSeq!=null && displayedGeneration!=null && displayedSeq in 0..1_000_000 && displayedGeneration in 0..1_000_000 &&
             displayedState in listOf("active","idle","recalculating","unavailable","arrived","stale_source","stale_transport")) {
             Log.i("JunctionBridge","DRAW_ACK generation=$displayedGeneration seq=$displayedSeq state=$displayedState")
@@ -167,9 +233,20 @@ class NavigationService:Service() {
                 }
                 val now=SystemClock.elapsedRealtime()
                 val response=if(scene!=null)delivery.response(ticket,scene,now) else delivery.unavailable(ticket,failure,now)
+                if (scene != null) {
+                    // Geometry is relative to the junction; omit street names and geographic coordinates.
+                    DiagnosticLog.scene(this, ticket.id, scene)
+                } else DiagnosticLog.record(this,"source_unavailable",JSONObject().put("requestId",ticket.id).put("reason",failure))
+                if (response == null) DiagnosticLog.record(this,"response_expired",JSONObject().put("requestId",ticket.id))
                 val instance=sdk
                 if(response!=null && instance!=null && active) {
-                    val wire=CompactWire.encode(response)
+                    val connection=standalone
+                    val offeredScene=scene
+                    if(offeredScene!=null)onMain {
+                        if(standalone===connection)connection?.offered(offeredScene)
+                    }
+                    val wire=CompactWire.encode(response, ack?.get("compactVersion") == 3)
+                    DiagnosticLog.record(this,"send_started",JSONObject().put("requestId",ticket.id).put("bytes",wire.size))
                     Log.i("JunctionBridge","WIRE_BYTES ${wire.size} request=${ticket.id}")
                     instance.sendMessage(target,watch,wire) { _,_,result -> onMain {
                         delivery.finish(ticket)
@@ -188,6 +265,7 @@ class NavigationService:Service() {
     private fun onMain(action:()->Unit) { main.post { if(active)action() } }
     private fun status(text:Int,event:String) {
         Log.i("JunctionBridge",event)
+        DiagnosticLog.record(this,"bridge_status",JSONObject().put("event",event))
         val label=getString(text)
         if(prefs.getString("status",null)==label)return
         prefs.edit().putString("status",label).apply()
@@ -206,13 +284,20 @@ class NavigationService:Service() {
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onDestroy() {
         active=false;foreground=false;main.removeCallbacksAndMessages(null);unbindSource();worker.shutdownNow()
-        try { device?.let { sdk?.unregisterForEvents(it) };sdk?.shutdown(this) } catch(_:Exception) { }
-        prefs.edit().putString("status",getString(R.string.navigation_stopped)).apply()
+        try {
+            device?.let { sdk?.unregisterForEvents(it) }
+            sdk?.let { GarminSdkLifecycle.release(it,this,tethered,this) }
+        } catch(_:Exception) { }
+        feedback?.send(StandaloneStart.STOPPED,null);feedback=null
+        val editor=prefs.edit().putString("status",getString(terminalStatus ?: R.string.navigation_stopped))
+        if(prefs.getString(StandaloneStart.SESSION,null)==standaloneSession)editor.remove(StandaloneStart.SESSION)
+        editor.apply()
         stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()
     }
     companion object {
         const val PREFS="navigation"
         const val OSMAND="net.osmand.plus.junction"
+        const val DATA_FIELD_APP_ID="5ee36e99bc8944a2b026040cd9e77f35"
         private const val CHANNEL="watch-navigation"
         private const val STOP="net.osmand.junction.bridge.STOP"
     }

@@ -36,17 +36,22 @@ class EchoActivity : Activity() {
         setContentView(statusView)
         filesDir.resolve("echo-probe.jsonl").writeText("")
         trace("INITIALIZING")
-        sdk = ConnectIQ.getInstance(this, transport)
-        sdk.initialize(this, false, object : ConnectIQ.ConnectIQListener {
-            override fun onSdkReady() = onMain {
-                trace("SDK_READY")
-                selectDevice()
-            }
-            override fun onInitializeError(status: ConnectIQ.IQSdkErrorStatus) = onMain {
-                trace("INITIALIZE_ERROR status=$status")
-            }
-            override fun onSdkShutDown() = onMain { trace("SDK_SHUT_DOWN") }
-        })
+        try {
+            GarminSdkLifecycle.checkTransport(transport == ConnectIQ.IQConnectType.TETHERED)
+            sdk = ConnectIQ.getInstance(this, transport)
+            GarminSdkLifecycle.initialize(sdk, this, transport == ConnectIQ.IQConnectType.TETHERED, this, object : ConnectIQ.ConnectIQListener {
+                override fun onSdkReady() = onMain {
+                    trace("SDK_READY")
+                    selectDevice()
+                }
+                override fun onInitializeError(status: ConnectIQ.IQSdkErrorStatus) = onMain {
+                    trace("INITIALIZE_ERROR status=$status")
+                }
+                override fun onSdkShutDown() = onMain { trace("SDK_SHUT_DOWN") }
+            })
+        } catch (error: Exception) {
+            trace("INITIALIZE_ERROR ${error.javaClass.simpleName}")
+        }
     }
 
     private fun selectDevice() {
@@ -134,7 +139,7 @@ class EchoActivity : Activity() {
         if (::sdk.isInitialized) {
             try {
                 registeredDevice?.let { sdk.unregisterForEvents(it) }
-                sdk.shutdown(this)
+                GarminSdkLifecycle.release(sdk, this, transport == ConnectIQ.IQConnectType.TETHERED, this)
             } catch (_: Exception) {
                 // SDK may already be shut down after a failed initialization.
             }

@@ -1,9 +1,11 @@
 import Toybox.Communications;
+import Toybox.Attention;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
+
 class NavigationInput extends InputAdapter {
     private var _state as NavigationState;
     private var _gate as NavigationRequestGate = new NavigationRequestGate();
@@ -15,6 +17,7 @@ class NavigationInput extends InputAdapter {
     private var _connected as Boolean = false;
     private var _lastTick as Number = 0;
     private var _displayed as Dictionary? = null;
+    private var _junctionAlert as JunctionAlert = new JunctionAlert();
     private var _startupOnly as Boolean;
     function initialize(state as NavigationState,startupOnly as Boolean) { InputAdapter.initialize();_state=state;_startupOnly=startupOnly; }
     private function newEpoch() as Void {
@@ -41,6 +44,7 @@ class NavigationInput extends InputAdapter {
         if (connected && !_busy) {
             var request=_gate.begin(now);
             if (request!=null) {
+                request["compactVersion"]=3;
                 if (_displayed!=null) {
                     request["displayedSession"]=_displayed["session"];
                     request["displayedGeneration"]=_displayed["generation"];
@@ -65,6 +69,12 @@ class NavigationInput extends InputAdapter {
     }
     function didDraw(scene as Dictionary?,status as String) as Void {
         _displayed=scene==null?null:{"session"=>scene["session"],"generation"=>scene["generation"],"seq"=>scene["seq"],"state"=>status};
+        if (!_startupOnly && _junctionAlert.shouldAlert(scene,status) && Attention has :vibrate) {
+            try {
+                Attention.vibrate([new Attention.VibeProfile(50,300)]);
+                System.println("JUNCTION_HAPTIC new_junction");
+            } catch (error) { System.println("JUNCTION_HAPTIC unavailable"); }
+        }
     }
     function afterFrame() as Void { if (_startupOnly) { System.exit(); } }
 }

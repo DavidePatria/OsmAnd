@@ -218,9 +218,9 @@ public class RoutingHelper {
 	public void setFollowingMode(boolean follow) {
 		app.logRoutingEvent("setFollowingMode follow " + follow);
 		isPausedOnAADisconnect = false;
-		if (follow && !isFollowingMode) {
+		boolean followingModeChanged = follow != isFollowingMode;
+		if (follow && followingModeChanged) {
 			etaSpeedStartTime = System.currentTimeMillis();
-			net.osmand.plus.routing.companion.JunctionCompanionStarter.onNavigationStarted(app);
 		}
 		isFollowingMode = follow;
 		isPauseNavigation = false;
@@ -233,6 +233,9 @@ public class RoutingHelper {
 			}
 		} else {
 			app.startNavigationService(NavigationService.USED_BY_NAVIGATION);
+		}
+		if (followingModeChanged) {
+			PluginsHelper.onFollowingModeChanged(follow);
 		}
 	}
 
