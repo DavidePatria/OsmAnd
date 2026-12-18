@@ -2,6 +2,19 @@
 
 This document provides essential information for AI agents working on the OsmAnd Android project.
 
+## Fork branch model (read first)
+
+This is a personal fork of OsmAnd. Pick the right base before doing anything:
+
+- `master` — upstream mirror; the **reference branch**. Rebase feature branches onto it.
+- `feature/meteomont` — the Meteomont "Snow maps" work (also the upstream PR branch).
+- `feature/garmin-junction` — the Garmin junction companion work.
+- `main` — **frozen local backup only. Not the reference branch, not used for new work.** Do not
+  base work on it, merge into it, delete it, or modify it.
+- `codex/ios-garmin` — separate iOS Garmin-bridge work (local only).
+
+New work always goes on `feature/meteomont` or `feature/garmin-junction`, rebased onto `master`.
+
 ## 1. Project Overview
 OsmAnd (OSM Automated Navigation Directions) is a powerful, open-source map and navigation application based on OpenStreetMap (OSM) data. It supports offline maps, routing, and a wide range of features for travel and outdoor activities.
 
