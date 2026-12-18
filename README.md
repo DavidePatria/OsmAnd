@@ -41,7 +41,6 @@ git rebase origin/master             # keep it current with upstream
 | `master` | remote (default) | upstream mirror + the CI workflow |
 | `feature/meteomont` | remote | Meteomont feature + upstream PR branch |
 | `feature/garmin-junction` | remote | Garmin junction feature |
-| `main` | local only | snapshot of the combined state |
 | `codex/ios-garmin` | local only | separate iOS Garmin-bridge work |
 
 OsmAnd (OSM Automated Navigation Directions)
