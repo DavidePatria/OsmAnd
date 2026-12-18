@@ -8,10 +8,6 @@ name: Build feature APKs
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - master
-      - feature/garmin-junction
 
 permissions:
   contents: read
@@ -45,8 +41,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Patch memory requirements
         working-directory: ./android
         run: printf "\norg.gradle.jvmargs=-Xmx6144m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8\n" >> gradle.properties
