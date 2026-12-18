@@ -106,11 +106,15 @@ class JunctionRenderer {
         }
         dc.setColor(Graphics.COLOR_WHITE,Graphics.COLOR_BLACK);
         dc.drawText(dc.getWidth()/2,(REPLAY_MODE?53:25)*heightScale,Graphics.FONT_MEDIUM,state.displayDistance(now)+" m",Graphics.TEXT_JUSTIFY_CENTER);
-        var name=scene["roadName"];
-        // Use the device font metrics, not a guessed character count, to fit a round display.
-        while (name.length()>0 && dc.getTextWidthInPixels(name,Graphics.FONT_XTINY)>310*widthScale) { name=name.substring(0,name.length()-1); }
-        dc.drawText(dc.getWidth()/2,382*heightScale,Graphics.FONT_XTINY,name,Graphics.TEXT_JUSTIFY_CENTER);
-        if (!scene["geometryMode"].equals("map_context") && !scene["geometryMode"].equals("layer_context")) {
+        var nameFont=Graphics.FONT_XTINY, nameY=382*heightScale, lineHeight=dc.getFontHeight(nameFont);
+        var lines=RoundText.fit(dc,scene["roadName"],nameFont,nameY,dc.getWidth(),dc.getHeight(),true);
+        dc.setColor(Graphics.COLOR_WHITE,Graphics.COLOR_BLACK);
+        for (var i=0;i<lines.size();i+=1) {
+            var ly=nameY+(i+1-lines.size())*lineHeight;
+            dc.drawText(dc.getWidth()/2,ly,nameFont,lines[i],Graphics.TEXT_JUSTIFY_CENTER);
+        }
+        //! The detail label is secondary; a two-line name takes its space.
+        if (lines.size()==1 && !scene["geometryMode"].equals("map_context") && !scene["geometryMode"].equals("layer_context")) {
             dc.setColor(0x8CA5BF,Graphics.COLOR_BLACK);
             var detail=scene["geometryMode"].equals("route_only")?"ROUTE ONLY":"PARTIAL ROADS";
             dc.drawText(dc.getWidth()/2,414*heightScale,Graphics.FONT_XTINY,detail,Graphics.TEXT_JUSTIFY_CENTER);

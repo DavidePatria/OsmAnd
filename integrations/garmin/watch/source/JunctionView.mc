@@ -77,8 +77,12 @@ class JunctionView extends WatchUi.View {
             if (arrow!=0) { drawTurnArrow(dc,130*scale,320*scale,scale,arrow); }
             dc.drawText(arrow==0?cx:270*scale,295*scale,Graphics.FONT_MEDIUM,distanceLabel,Graphics.TEXT_JUSTIFY_CENTER);
             if (road.length()>0) {
-                while (road.length()>1 && dc.getTextWidthInPixels(road,Graphics.FONT_XTINY)>dc.getWidth()*0.70) { road=road.substring(0,road.length()-1); }
-                dc.drawText(cx,350*scale,Graphics.FONT_XTINY,road,Graphics.TEXT_JUSTIFY_CENTER);
+                var roadFont=Graphics.FONT_XTINY, roadY=350*scale, lineHeight=dc.getFontHeight(roadFont);
+                var lines=RoundText.fit(dc,road,roadFont,roadY,dc.getWidth(),dc.getHeight(),false);
+                for (var i=0;i<lines.size();i+=1) {
+                    var ly=roadY+i*lineHeight;
+                    dc.drawText(cx,ly,roadFont,lines[i],Graphics.TEXT_JUSTIFY_CENTER);
+                }
             }
         }
     }

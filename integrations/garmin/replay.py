@@ -223,7 +223,7 @@ def check_watch(dev,cfg,out_dir,field=False):
     out_dir.mkdir(parents=True,exist_ok=True)
     watch=dev.TOOL_DIR/'watch';jungle=out_dir.resolve()/'tests.jungle'
     sources = ([watch/'datafield'] + [watch/'source'/name for name in
-               ('NavigationState.mc','CompactWire.mc','NavigationRequestGate.mc','JunctionAlert.mc','JunctionRenderer.mc')] + [watch/'tests']
+               ('NavigationState.mc','CompactWire.mc','NavigationRequestGate.mc','JunctionAlert.mc','JunctionRenderer.mc','RoundText.mc')] + [watch/'tests']
                if field else [watch/'source',watch/'live',watch/'tests'])
     device=cfg.get('garmin_device') or 'fr970'
     manifest = ('fr265-datafield-manifest.xml' if field else 'fr265-manifest.xml') if device=='fr265' else ('datafield-manifest.xml' if field else 'manifest.xml')
