@@ -10,4 +10,12 @@ class JunctionDelegate extends WatchUi.BehaviorDelegate {
         WatchUi.requestUpdate();
     }
     function onSelect() as Boolean { getApp().input.togglePause();return true; }
+    //! Replay keeps the diagram on page 0 and steps frames with Next/Previous;
+    //! Menu cycles the turns/clock pages so the simulator can review them.
+    function onMenu() as Boolean {
+        if (!REPLAY_MODE) { return false; }
+        getApp().page=(getApp().page+1)%3;
+        WatchUi.requestUpdate();
+        return true;
+    }
 }

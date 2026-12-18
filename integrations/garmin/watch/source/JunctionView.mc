@@ -17,10 +17,10 @@ class JunctionView extends WatchUi.View {
             var currentStatus=app.nav.status(now);
             if (currentStatus.equals("arrived") && !_previousStatus.equals("arrived")) { app.page=0; }
             _previousStatus=currentStatus;
-            if (app.page==0 || REPLAY_MODE) { _renderer.draw(dc,app.nav,now,app.input.paused()); }
+            if (app.page==0) { _renderer.draw(dc,app.nav,now,app.input.paused()); }
             else { drawPage(dc,app.nav,now,app.page); }
             var status=app.nav.status(now), scene=app.nav.scene();
-            if (app.page==0 || REPLAY_MODE) { app.input.didDraw(scene,status); }
+            if (app.page==0) { app.input.didDraw(scene,status); }
             else { app.input.didDraw(null,"unavailable"); }
             var memory=System.getSystemStats();
             if (memory.usedMemory>_sampledMemoryPeak) {

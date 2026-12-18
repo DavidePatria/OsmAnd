@@ -4,9 +4,11 @@ import Toybox.Timer;
 import Toybox.WatchUi;
 const REPLAY_MODE = true;
 const NAVIGATION_MODE = false;
-function createInput(app as JunctionApp) as InputAdapter { return new ReplayInput(app.nav); }
+function createInput(app as JunctionApp) as InputAdapter { return new ReplayInput(app); }
 
 class ReplayInput extends InputAdapter {
+    private var _app as JunctionApp;
+    private var _pageTicks as Number = 0;
     private var _state as NavigationState;
     private var _timer as Timer.Timer = new Timer.Timer();
     private var _frames as Array<Dictionary>;
@@ -17,8 +19,8 @@ class ReplayInput extends InputAdapter {
     private var _index as Number = -1;
     private var _sequence as Number = 0;
 
-    function initialize(state as NavigationState) {
-        InputAdapter.initialize();_state=state;_frames=ReplayFixtures.frames();
+    function initialize(app as JunctionApp) {
+        InputAdapter.initialize();_app=app;_state=app.nav;_frames=ReplayFixtures.frames();
         _paused=ReplayFixtures.hold();
     }
     function now() as Number {
@@ -42,6 +44,10 @@ class ReplayInput extends InputAdapter {
         while (_index+1<_frames.size() && _frames[_index+1]["atMs"]<=elapsed) {
             _index+=1;applyFrame(elapsed);
         }
+        //! Simulator review: cycle Diagram -> Turns -> Clock so a screenshot can
+        //! capture each page. Replay-only; the navigation build never reaches this.
+        _pageTicks+=1;
+        if (_pageTicks%5==0) { _app.page=(_app.page+1)%3; }
         WatchUi.requestUpdate();
     }
     private function applyFrame(elapsed as Number) as Void {
