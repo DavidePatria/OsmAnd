@@ -1,3 +1,49 @@
+> **Personal fork of OsmAnd** (`DavidePatria/OsmAnd`). It adds two independent experiments on top
+> of upstream `osmandapp/OsmAnd`, each on its own branch — see "This fork" below.
+
+## This fork
+
+Two features are added, deliberately kept on **separate branches** so they can be built, tested and
+proposed upstream independently and never mix:
+
+| Branch | Feature | Debug package id |
+|---|---|---|
+| `feature/meteomont` | **Snow maps (Meteomont)** — live avalanche-danger areas rendered as a native map layer, with a details sheet and a danger-scale legend | `net.osmand.plus` |
+| `feature/garmin-junction` | **Garmin junction companion** — Android ⟷ Garmin watch integration (standalone project) | `net.osmand.plus.junction` |
+
+`feature/meteomont` is the one proposed upstream (a single squashed commit off `master`);
+`feature/garmin-junction` is a separate project — see [JUNCTION.md](JUNCTION.md).
+
+### Getting an APK (CI)
+
+`.github/workflows/build-feature-apks.yml` builds **one APK per feature branch**:
+
+- run it from **Actions → Build feature APKs → Run workflow** (manual only — automatic push
+  builds are disabled);
+- artifacts: `osmand-meteomont-<n>` (`net.osmand.plus`) and `osmand-junction-<n>`
+  (`net.osmand.plus.junction`).
+
+Both are **debug-signed**, so the `net.osmand.plus` build only installs after uninstalling an
+existing OsmAnd, while the `net.osmand.plus.junction` build installs **alongside** one.
+
+### Working on the feature branches
+
+```
+git fetch origin
+git checkout feature/meteomont       # or feature/garmin-junction
+git rebase origin/master             # keep it current with upstream
+```
+
+### Branch map
+
+| Branch | Location | Purpose |
+|---|---|---|
+| `master` | remote (default) | upstream mirror + the CI workflow |
+| `feature/meteomont` | remote | Meteomont feature + upstream PR branch |
+| `feature/garmin-junction` | remote | Garmin junction feature |
+| `main` | local only | snapshot of the combined state |
+| `codex/ios-garmin` | local only | separate iOS Garmin-bridge work |
+
 OsmAnd (OSM Automated Navigation Directions)
 ------------
 This project aims at providing comfortable map viewing and navigation (routing) application for mobile devices. Particular stress lies with complete offline features (via pre-loaded offline map data) or economic internet usage.
