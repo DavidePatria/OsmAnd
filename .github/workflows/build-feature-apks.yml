@@ -1,0 +1,68 @@
+name: Build feature APKs
+
+# Builds one APK per feature branch, separately:
+#   feature/meteomont        -> package net.osmand.plus            (replaces OsmAnd)
+#   feature/garmin-junction  -> package net.osmand.plus.junction   (installs alongside)
+# Both are debug-signed, so a "replace" APK only overwrites an existing OsmAnd after the
+# old one is uninstalled (Android rejects a differently-signed update).
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/meteomont
+      - feature/garmin-junction
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ref: feature/meteomont
+            name: meteomont
+          - ref: feature/garmin-junction
+            name: junction
+
+    steps:
+      - name: Checkout OsmAnd (${{ matrix.ref }})
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          path: android
+      - name: Checkout OsmAnd-resources
+        uses: actions/checkout@v7
+        with:
+          repository: osmandapp/OsmAnd-resources
+          path: resources
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Patch memory requirements
+        working-directory: ./android
+        run: printf "\norg.gradle.jvmargs=-Xmx6144m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8\n" >> gradle.properties
+      - name: Grant execute permission for gradlew
+        working-directory: ./android
+        run: chmod +x gradlew
+      - name: Build ${{ matrix.name }} APK
+        working-directory: ./android
+        run: ./gradlew assembleAndroidFullOpenglArmonlyDebug -x :OsmAnd-java:test
+      - name: Show produced APKs
+        working-directory: ./android
+        run: ls -la OsmAnd/build/outputs/apk/*/*/*.apk
+      - name: Archive APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: osmand-${{ matrix.name }}-${{ github.run_number }}
+          path: android/OsmAnd/build/outputs/apk/*/*/*.apk
+          retention-days: 30
